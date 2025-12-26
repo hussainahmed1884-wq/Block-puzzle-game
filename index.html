@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Block Puzzle</title>
+    <style>
+        /* RESET & BASE STYLES */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        
+        body {
+            font-family: 'Arial Rounded MT Bold', 'Arial', sans-serif;
+            background: linear-gradient(135deg, #4a5a8f 0%, #3d4d7a 100%);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+        
+        /* LOADING SCREEN */
+        #loading-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #4a5a8f 0%, #3d4d7a 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        
+        .loading-title {
+            font-size: 3.5rem;
+            margin-bottom: 2rem;
+            text-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            background: linear-gradient(to right, #ffeb3b, #ff9800);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 2px;
+        }
+        
+        .loading-bar-container {
+            width: 80%;
+            max-width: 400px;
+            height: 30px;
+            background-color: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.5);
+        }
+        
+        .loading-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(to right, #66bb6a, #ffeb3b);
+            border-radius: 15px;
+            transition: width 0.1s linear;
+        }
+        
+        /* START MENU */
+        #start-menu {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #4a5a8f 0%, #3d4d7a 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 900;
+            display: none;
+        }
+        
+        .menu-title {
+            font-size: 4rem;
+            margin-bottom: 3rem;
+            text-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            background: linear-gradient(to right, #ffeb3b, #ff9800);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 2px;
+        }
+        
+        .start-button {
+            background: linear-gradient(to bottom, #ff5252 0%, #d32f2f 100%);
+            color: white;
+            border: none;
+            padding: 1.5rem 4rem;
+            font-size: 2.5rem;
+            border-radius: 20px;
+            cursor: pointer;
+            box-shadow: 0 8px 0 #b71c1c, 0 15px 20px rgba(0, 0, 0, 0.4);
+            transition: all 0.1s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: bold;
+        }
+        
+        .start-button:active {
+            transform: translateY(8px);
+            box-shadow: 0 0 0 #b71c1c, 0 5px 10px rgba(0, 0, 0, 0.4);
+        }
+        
+        /* GAME CONTAINER */
+        #game-container {
+            width: 100%;
+            max-width: 500px;
+            padding: 1rem;
+            display: none;
+        }
+        
+        /* SCORE DISPLAY */
+        .score-container {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            font-size: 2.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        .crown-icon {
+            font-size: 2.5rem;
+        }
+        
+        /* GAME BOARD */
+        .game-board {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            max-width: 400px;
+            margin: 0 auto;
+            background-color: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        }
+        
+        .grid {
+            width: 100%;
+            height: 100%;
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: repeat(8, 1fr);
+            gap: 2px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 2px;
+        }
+        
+        .cell {
+            background-color: rgba(255, 255, 255, 0.05);
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+        
+        .cell.preview {
+            background-color: rgba(255, 255, 255, 0.7);
+            box-shadow: 0 0 10px white;
+        }
+        
+        /* BLOCK STYLES */
+        .block {
+            position: absolute;
+            border-radius: 6px;
+            box-shadow: 
+                inset 0 -3px 5px rgba(0, 0, 0, 0.3),
+                inset 0 3px 5px rgba(255, 255, 255, 0.3),
+                0 4px 8px rgba(0, 0, 0, 0.4);
+            transition: transform 0.2s, opacity 0.3s;
+        }
+        
+        .block.red {
+            background: linear-gradient(to bottom, #ff5252 0%, #d32f2f 100%);
+        }
+        
+        .block.green {
+            background: linear-gradient(to bottom, #66bb6a 0%, #43a047 100%);
+        }
+        
+        .block.clearing {
+            animation: clearAnimation 0.5s forwards;
+        }
+        
+        @keyframes clearAnimation {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.7; }
+            100% { transform: scale(0); opacity: 0; }
+        }
+        
+        /* PIECE CONTAINERS */
+        .pieces-container {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 2rem;
+            gap: 10px;
+        }
+        
+        .piece-slot {
+            flex: 1;
+            aspect-ratio: 1 / 1;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+        
+        .piece {
+            position: relative;
+            touch-action: none;
+            cursor: pointer;
+        }
+        
+        /* GAME OVER SCREEN */
+        #game-over {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 800;
+            display: none;
+        }
+        
+        .game-over-title {
+            font-size: 3.5rem;
+            margin-bottom: 2rem;
+            color: #ff5252;
+            text-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
+        }
+        
+        .final-score {
+            font-size: 2.5rem;
+            margin-bottom: 3rem;
+            color: #ffeb3b;
+        }
+        
+        .restart-button {
+            background: linear-gradient(to bottom, #66bb6a 0%, #43a047 100%);
+            color: white;
+            border: none;
+            padding: 1.2rem 3rem;
+            font-size: 2rem;
+            border-radius: 15px;
+            cursor: pointer;
+            box-shadow: 0 8px 0 #2e7d32, 0 15px 20px rgba(0, 0, 0, 0.4);
+            transition: all 0.1s;
+        }
+        
+        .restart-button:active {
+            transform: translateY(8px);
+            box-shadow: 0 0 0 #2e7d32, 0 5px 10px rgba(0, 0, 0, 0.4);
+        }
+        
+        /* PARTICLES */
+        .particle {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background-color: white;
+            border-radius: 50%;
+            pointer-events: none;
+            opacity: 0;
+        }
+        
+        /* SCORE ANIMATION */
+        .score-popup {
+            position: absolute;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #ffeb3b;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+            pointer-events: none;
+            z-index: 700;
+            animation: scoreAnimation 1s forwards;
+        }
+        
+        @keyframes scoreAnimation {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-50px) scale(1.5); opacity: 0; }
+        }
+        
+        /* RESPONSIVE ADJUSTMENTS */
+        @media (max-height: 700px) {
+            .loading-title, .menu-title {
+                font-size: 2.5rem;
+            }
+            
+            .game-board {
+                max-width: 350px;
+            }
+            
+            .score-container {
+                font-size: 1.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loading-screen">
+        <h1 class="loading-title">BLOCK PUZZLE</h1>
+        <div class="loading-bar-container">
+            <div class="loading-bar" id="loading-bar"></div>
+        </div>
+    </div>
+    
+    <!-- Start Menu -->
+    <div id="start-menu">
+        <h1 class="menu-title">BLOCK PUZZLE</h1>
+        <button class="start-button" id="start-button">START</button>
+    </div>
+    
+    <!-- Game Container -->
+    <div id="game-container">
+        <div class="score-container">
+            <span class="crown-icon">👑</span>
+            <span id="score">0</span>
+        </div>
+        
+        <div class="game-board">
+            <div class="grid" id="grid">
+                <!-- 8x8 grid cells will be generated here -->
+            </div>
+        </div>
+        
+        <div class="pieces-container">
+            <div class="piece-slot" id="piece-slot-0"></div>
+            <div class="piece-slot" id="piece-slot-1"></div>
+            <div class="piece-slot" id="piece-slot-2"></div>
+        </div>
+    </div>
+    
+    <!-- Game Over Screen -->
+    <div id="game-over">
+        <h1 class="game-over-title">GAME OVER</h1>
+        <div class="final-score">Score: <span id="final-score">0</span></div>
+        <button class="restart-button" id="restart-button">PLAY AGAIN</button>
+    </div>
+
+    <script>
+        // ===== GAME CONSTANTS AND VARIABLES =====
+        const GRID_SIZE = 8;
+        const CELL_SIZE = 40; // Will be adjusted dynamically
+        const SHAPES = [
+            [[1]], // 1x1
+            [[1,1]], // 1x2
+            [[1,1,1]], // 1x3
+            [[1,1,1,1]], // 1x4
+            [[1,1,1,1,1]], // 1x5
+            [[1],[1]], // 2x1
+            [[1],[1],[1]], // 3x1
+            [[1],[1],[1],[1]], // 4x1
+            [[1],[1],[1],[1],[1]], // 5x1
+            [[1,1],[1,1]], // 2x2 square
+            [[1,1,1],[1,0,0]], // L shape variations
+            [[1,1,1],[0,0,1]],
+            [[1,0,0],[1,1,1]],
+            [[0,0,1],[1,1,1]],
+            [[1,1],[1,0],[1,0]],
+            [[1,1],[0,1],[0,1]],
+            [[1,0],[1,0],[1,1]],
+            [[0,1],[0,1],[1,1]],
+            [[1,1,0],[0,1,1]], // Z shape variations
+            [[0,1,1],[1,1,0]],
+            [[1,0],[1,1],[0,1]],
+            [[0,1],[1,1],[1,0]],
+            [[1,1,1],[0,1,0]], // T shape variations
+            [[1,0],[1,1],[1,0]],
+            [[0,1,0],[1,1,1]],
+            [[0,1],[1,1],[0,1]],
+            [[1,1,1,1,1],[1,0,0,0,0]], // Large L shapes
+            [[1,0,0,0,0],[1,1,1,1,1]],
+            [[1,1,1,1,1],[0,0,0,0,1]],
+            [[0,0,0,0,1],[1,1,1,1,1]],
+            [[1,1],[1,1],[1,0]], // Additional shapes
+            [[1,1],[1,1],[0,1]],
+            [[1,0],[1,1],[1,1]],
+            [[0,1],[1,1],[1,1]],
+            [[1,1,0,0],[0,1,1,0],[0,0,1,1]], // Diagonal
+            [[0,0,1,1],[0,1,1,0],[1,1,0,0]]
+        ];
+        
+        let grid = [];
+        let pieces = [];
+        let score = 0;
+        let gameActive = false;
+        let draggingPiece = null;
+        let dragOffsetX = 0;
+        let dragOffsetY = 0;
+        let currentPreview = [];
+        
+        // ===== DOM ELEMENTS =====
+        const loadingScreen = document.getElementById('loading-screen');
+        const loadingBar = document.getElementById('loading-bar');
+        const startMenu = document.getElementById('start-menu');
+        const startButton = document.getElementById('start-button');
+        const gameContainer = document.getElementById('game-container');
+        const scoreElement = document.getElementById('score');
+        const gridElement = document.getElementById('grid');
+        const pieceSlots = [
+            document.getElementById('piece-slot-0'),
+            document.getElementById('piece-slot-1'),
+            document.getElementById('piece-slot-2')
+        ];
+        const gameOverScreen = document.getElementById('game-over');
+        const finalScoreElement = document.getElementById('final-score');
+        const restartButton = document.getElementById('restart-button');
+        
+        // ===== INITIALIZATION =====
+        function init() {
+            createGrid();
+            generatePieces();
+            
+            // Calculate cell size based on container
+            const boardRect = document.querySelector('.game-board').getBoundingClientRect();
+            CELL_SIZE = (boardRect.width - 20) / GRID_SIZE;
+            
+            // Set up event listeners
+            startButton.addEventListener('click', startGame);
+            restartButton.addEventListener('click', restartGame);
+            
+            // Start loading animation
+            simulateLoading();
+        }
+        
+        // ===== LOADING SCREEN =====
+        function simulateLoading() {
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += 1;
+                loadingBar.style.width = `${progress}%`;
+                
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        loadingScreen.style.display = 'none';
+                        startMenu.style.display = 'flex';
+                    }, 300);
+                }
+            }, 30); // 3 seconds total
+        }
+        
+        // ===== GRID CREATION =====
+        function createGrid() {
+            gridElement.innerHTML = '';
+            grid = [];
+            
+            for (let row = 0; row < GRID_SIZE; row++) {
+                grid[row] = new Array(GRID_SIZE).fill(0);
+                
+                for (let col = 0; col < GRID_SIZE; col++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.dataset.row = row;
+                    cell.dataset.col = col;
+                    gridElement.appendChild(cell);
+                }
+            }
+        }
+        
+        // ===== PIECE GENERATION =====
+        function generatePieces() {
+            pieces = [];
+            
+            for (let i = 0; i < 3; i++) {
+                // Make sure pieces are different
+                let shape;
+                let isUnique = false;
+                
+                while (!isUnique) {
+                    shape = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+                    isUnique = true;
+                    
+                    // Check if shape is already used
+                    for (let j = 0; j < i; j++) {
+                        if (JSON.stringify(pieces[j].shape) === JSON.stringify(shape)) {
+                            isUnique = false;
+                            break;
+                        }
+                    }
+                }
+                
+                const color = Math.random() > 0.5 ? 'red' : 'green';
+                pieces.push({
+                    shape: shape,
+                    color: color,
+                    used: false,
+                    element: null
+                });
+            }
+            
+            updatePieceDisplays();
+        }
+        
+        function updatePieceDisplays() {
+            for (let i = 0; i < 3; i++) {
+                const slot = pieceSlots[i];
+                const piece = pieces[i];
+                
+                // Clear previous piece
+                slot.innerHTML = '';
+                
+                if (piece.used) return;
+                
+                // Create piece container
+                const pieceElement = document.createElement('div');
+                pieceElement.className = 'piece';
+                pieceElement.dataset.index = i;
+                
+                // Calculate piece dimensions for display
+                const rows = piece.shape.length;
+                const cols = piece.shape[0].length;
+                const scale = Math.min(1, 0.8 / Math.max(rows, cols));
+                
+                pieceElement.style.width = `${cols * 30 * scale}px`;
+                pieceElement.style.height = `${rows * 30 * scale}px`;
+                
+                // Create blocks
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        if (piece.shape[r][c] === 1) {
+                            const block = document.createElement('div');
+                            block.className = `block ${piece.color}`;
+                            
+                            // Position block within piece
+                            block.style.width = `${28 * scale}px`;
+                            block.style.height = `${28 * scale}px`;
+                            block.style.left = `${c * 30 * scale}px`;
+                            block.style.top = `${r * 30 * scale}px`;
+                            
+                            pieceElement.appendChild(block);
+                        }
+                    }
+                }
+                
+                // Add touch/mouse events
+                pieceElement.addEventListener('touchstart', startDrag);
+                pieceElement.addEventListener('mousedown', startDrag);
+                
+                slot.appendChild(pieceElement);
+                pieces[i].element = pieceElement;
+            }
+        }
+        
+        // ===== DRAG AND DROP =====
+        function startDrag(e) {
+            if (!gameActive) return;
+            
+            e.preventDefault();
+            
+            const pieceIndex = parseInt(e.currentTarget.dataset.index);
+            const piece = pieces[pieceIndex];
+            if (piece.used) return;
+            
+            draggingPiece = {
+                index: pieceIndex,
+                shape: piece.shape,
+                color: piece.color,
+                element: document.createElement('div')
+            };
+            
+            // Create a copy for dragging
+            draggingPiece.element.className = 'piece dragging';
+            draggingPiece.element.style.position = 'fixed';
+            draggingPiece.element.style.zIndex = '1000';
+            
+            // Calculate piece dimensions
+            const rows = piece.shape.length;
+            const cols = piece.shape[0].length;
+            const scale = 1.2;
+            
+            draggingPiece.element.style.width = `${cols * CELL_SIZE * scale}px`;
+            draggingPiece.element.style.height = `${rows * CELL_SIZE * scale}px`;
+            
+            // Create blocks for dragging piece
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    if (piece.shape[r][c] === 1) {
+                        const block = document.createElement('div');
+                        block.className = `block ${piece.color}`;
+                        
+                        block.style.width = `${CELL_SIZE * scale - 4}px`;
+                        block.style.height = `${CELL_SIZE * scale - 4}px`;
+                        block.style.left = `${c * CELL_SIZE * scale}px`;
+                        block.style.top = `${r * CELL_SIZE * scale}px`;
+                        
+                        draggingPiece.element.appendChild(block);
+                    }
+                }
+            }
+            
+            document.body.appendChild(draggingPiece.element);
+            
+            // Calculate initial position
+            let clientX, clientY;
+            
+            if (e.type === 'touchstart') {
+                clientX = e.touches[0].clientX;
+                clientY = e.touches[0].clientY;
+            } else {
+                clientX = e.clientX;
+                clientY = e.clientY;
+            }
+            
+            const rect = draggingPiece.element.getBoundingClientRect();
+            dragOffsetX = clientX - rect.left;
+            dragOffsetY = clientY - rect.top;
+            
+            // Set initial position
+            updateDragPosition(clientX, clientY);
+            
+            // Add move and end events
+            document.addEventListener('touchmove', handleDragMove);
+            document.addEventListener('touchend', handleDragEnd);
+            document.addEventListener('mousemove', handleDragMove);
+            document.addEventListener('mouseup', handleDragEnd);
+            
+            // Hide original piece while dragging
+            piece.element.style.opacity = '0.5';
+        }
+        
+        function handleDragMove(e) {
+            if (!draggingPiece) return;
+            
+            e.preventDefault();
+            
+            let clientX, clientY;
+            
+            if (e.type === 'touchmove') {
+                clientX = e.touches[0].clientX;
+                clientY = e.touches[0].clientY;
+            } else {
+                clientX = e.clientX;
+                clientY = e.clientY;
+            }
+            
+            updateDragPosition(clientX, clientY);
+            updatePreview(clientX, clientY);
+        }
+        
+        function updateDragPosition(x, y) {
+            if (!draggingPiece) return;
+            
+            draggingPiece.element.style.left = `${x - dragOffsetX}px`;
+            draggingPiece.element.style.top = `${y - dragOffsetY}px`;
+        }
+        
+        function updatePreview(x, y) {
+            // Clear previous preview
+            clearPreview();
+            
+            // Get grid position
+            const gridRect = document.querySelector('.game-board').getBoundingClientRect();
+            const relativeX = x - gridRect.left;
+            const relativeY = y - gridRect.top;
+            
+            // Check if inside grid
+            if (relativeX < 0 || relativeY < 0 || 
+                relativeX > gridRect.width || relativeY > gridRect.height) {
+                return;
+            }
+            
+            // Calculate grid cell
+            const col = Math.floor(relativeX / CELL_SIZE);
+            const row = Math.floor(relativeY / CELL_SIZE);
+            
+            // Check if piece fits
+            if (canPlacePiece(row, col, draggingPiece.shape)) {
+                // Show preview
+                const rows = draggingPiece.shape.length;
+                const cols = draggingPiece.shape[0].length;
+                currentPreview = [];
+                
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        if (draggingPiece.shape[r][c] === 1) {
+                            const cellRow = row + r;
+                            const cellCol = col + c;
+                            
+                            if (cellRow >= 0 && cellRow < GRID_SIZE && 
+                                cellCol >= 0 && cellCol < GRID_SIZE) {
+                                
+                                const cell = document.querySelector(
+                                    `.cell[data-row="${cellRow}"][data-col="${cellCol}"]`
+                                );
+                                
+                                if (cell) {
+                                    cell.classList.add('preview');
+                                    currentPreview.push(cell);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        
+        function clearPreview() {
+            currentPreview.forEach(cell => {
+                cell.classList.remove('preview');
+            });
+            currentPreview = [];
+        }
+        
+        function handleDragEnd(e) {
+            if (!draggingPiece) return;
+            
+            e.preventDefault();
+            
+            // Remove event listeners
+            document.removeEventListener('touchmove', handleDragMove);
+            document.removeEventListener('touchend', handleDragEnd);
+            document.removeEventListener('mousemove', handleDragMove);
+            document.removeEventListener('mouseup', handleDragEnd);
+            
+            // Get final position
+            let clientX, clientY;
+            
+            if (e.type === 'touchend') {
+                clientX = e.changedTouches[0].clientX;
+                clientY = e.changedTouches[0].clientY;
+            } else {
+                clientX = e.clientX;
+                clientY = e.clientY;
+            }
+            
+            // Get grid position
+            const gridRect = document.querySelector('.game-board').getBoundingClientRect();
+            const relativeX = clientX - gridRect.left;
+            const relativeY = clientY - gridRect.top;
+            
+            // Calculate grid cell
+            const col = Math.floor(relativeX / CELL_SIZE);
+            const row = Math.floor(relativeY / CELL_SIZE);
+            
+            // Try to place piece
+            let placed = false;
+            
+            if (row >= 0 && row < GRID_SIZE && col >= 0 && col < GRID_SIZE) {
+                placed = tryPlacePiece(row, col, draggingPiece.index);
+            }
+            
+            // Clean up
+            draggingPiece.element.remove();
+            draggingPiece = null;
+            clearPreview();
+            
+            // Restore original piece opacity
+            pieces.forEach(p => {
+                if (p.element) p.element.style.opacity = '1';
+            });
+            
+            // If piece wasn't placed, nothing more to do
+            if (!placed) return;
+            
+            // Check for lines to clear
+            clearLines();
+            
+            // Check for game over
+            if (checkGameOver()) {
+                endGame();
+            }
+        }
+        
+        // ===== PIECE PLACEMENT =====
+        function canPlacePiece(row, col, shape) {
+            const rows = shape.length;
+            const cols = shape[0].length;
+            
+            // Check bounds
+            if (row < 0 || col < 0 || row + rows > GRID_SIZE || col + cols > GRID_SIZE) {
+                return false;
+            }
+            
+            // Check for overlaps
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    if (shape[r][c] === 1 && grid[row + r][col + c] !== 0) {
+                        return false;
+                    }
+                }
+            }
+            
+            return true;
+        }
+        
+        function tryPlacePiece(row, col, pieceIndex) {
+            const piece = pieces[pieceIndex];
+            
+            if (!canPlacePiece(row, col, piece.shape)) {
+                return false;
+            }
+            
+            // Place piece on grid
+            const rows = piece.shape.length;
+            const cols = piece.shape[0].length;
+            
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    if (piece.shape[r][c] === 1) {
+                        grid[row + r][col + c] = {
+                            color: piece.color,
+                            element: null
+                        };
+                        
+                        // Create visual block
+                        createBlockElement(row + r, col + c, piece.color);
+                    }
+                }
+            }
+            
+            // Mark piece as used and update score
+            piece.used = true;
+            score += 10;
+            updateScore();
+            showScorePopup(10, row * CELL_SIZE + gridRect.top, col * CELL_SIZE + gridRect.left);
+            
+            // Generate new piece in the same position
+            replacePiece(pieceIndex);
+            
+            return true;
+        }
+        
+        function createBlockElement(row, col, color) {
+            const block = document.createElement('div');
+            block.className = `block ${color}`;
+            block.style.width = `${CELL_SIZE - 4}px`;
+            block.style.height = `${CELL_SIZE - 4}px`;
+            block.style.position = 'absolute';
+            block.style.left = `${col * CELL_SIZE + 2}px`;
+            block.style.top = `${row * CELL_SIZE + 2}px`;
+            
+            document.querySelector('.game-board').appendChild(block);
+            grid[row][col].element = block;
+        }
+        
+        function replacePiece(index) {
+            // Generate a new unique shape
+            let newShape;
+            let isUnique = false;
+            
+            while (!isUnique) {
+                newShape = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+                isUnique = true;
+                
+                // Check if shape is already used by other pieces
+                for (let i = 0; i < 3; i++) {
+                    if (i !== index && !pieces[i].used && 
+                        JSON.stringify(pieces[i].shape) === JSON.stringify(newShape)) {
+                        isUnique = false;
+                        break;
+                    }
+                }
+            }
+            
+            const newColor = Math.random() > 0.5 ? 'red' : 'green';
+            pieces[index] = {
+                shape: newShape,
+                color: newColor,
+                used: false,
+                element: null
+            };
+            
+            // Update display for this piece only
+            updatePieceDisplay(index);
+        }
+        
+        function updatePieceDisplay(index) {
+            const slot = pieceSlots[index];
+            const piece = pieces[index];
+            
+            // Clear previous piece
+            slot.innerHTML = '';
+            
+            if (piece.used) return;
+            
+            // Create piece container
+            const pieceElement = document.createElement('div');
+            pieceElement.className = 'piece';
+            pieceElement.dataset.index = index;
+            
+            // Calculate piece dimensions for display
+            const rows = piece.shape.length;
+            const cols = piece.shape[0].length;
+            const scale = Math.min(1, 0.8 / Math.max(rows, cols));
+            
+            pieceElement.style.width = `${cols * 30 * scale}px`;
+            pieceElement.style.height = `${rows * 30 * scale}px`;
+            
+            // Create blocks
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    if (piece.shape[r][c] === 1) {
+                        const block = document.createElement('div');
+                        block.className = `block ${piece.color}`;
+                        
+                        block.style.width = `${28 * scale}px`;
+                        block.style.height = `${28 * scale}px`;
+                        block.style.left = `${c * 30 * scale}px`;
+                        block.style.top = `${r * 30 * scale}px`;
+                        
+                        pieceElement.appendChild(block);
+                    }
+                }
+            }
+            
+            // Add touch/mouse events
+            pieceElement.addEventListener('touchstart', startDrag);
+            pieceElement.addEventListener('mousedown', startDrag);
+            
+            slot.appendChild(pieceElement);
+            pieces[index].element = pieceElement;
+        }
+        
+        // ===== LINE CLEARING =====
+        function clearLines() {
+            let rowsToClear = [];
+            let colsToClear = [];
+            
+            // Check rows
+            for (let r = 0; r < GRID_SIZE; r++) {
+                let full = true;
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    if (grid[r][c] === 0) {
+                        full = false;
+                        break;
+                    }
+                }
+                if (full) rowsToClear.push(r);
+            }
+            
+            // Check columns
+            for (let c = 0; c < GRID_SIZE; c++) {
+                let full = true;
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    if (grid[r][c] === 0) {
+                        full = false;
+                        break;
+                    }
+                }
+                if (full) colsToClear.push(c);
+            }
+            
+            if (rowsToClear.length === 0 && colsToClear.length === 0) {
+                return;
+            }
+            
+            // Animate clearing
+            animateClearLines(rowsToClear, colsToClear);
+            
+            // Calculate score
+            const totalLines = rowsToClear.length + colsToClear.length;
+            let lineScore = totalLines * 100;
+            
+            if (totalLines >= 2) lineScore += 50;
+            if (totalLines >= 3) lineScore += 100;
+            
+            score += lineScore;
+            updateScore();
+            
+            // Show score popup in the center
+            const gridRect = document.querySelector('.game-board').getBoundingClientRect();
+            showScorePopup(lineScore, gridRect.top + gridRect.height / 2, gridRect.left + gridRect.width / 2);
+            
+            // Actually clear the lines after animation
+            setTimeout(() => {
+                // Clear rows
+                rowsToClear.forEach(r => {
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        if (grid[r][c] !== 0 && grid[r][c].element) {
+                            grid[r][c].element.remove();
+                        }
+                        grid[r][c] = 0;
+                    }
+                });
+                
+                // Clear columns
+                colsToClear.forEach(c => {
+                    for (let r = 0; r < GRID_SIZE; r++) {
+                        if (grid[r][c] !== 0 && grid[r][c].element) {
+                            grid[r][c].element.remove();
+                        }
+                        grid[r][c] = 0;
+                    }
+                });
+                
+                // Note: If a block is in both a cleared row and column, 
+                // it gets cleared twice but that's fine
+            }, 500);
+        }
+        
+        function animateClearLines(rows, cols) {
+            // Collect all blocks to clear
+            const blocksToClear = [];
+            
+            rows.forEach(r => {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    if (grid[r][c] !== 0 && grid[r][c].element) {
+                        blocksToClear.push(grid[r][c].element);
+                    }
+                }
+            });
+            
+            cols.forEach(c => {
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    if (grid[r][c] !== 0 && grid[r][c].element && 
+                        !blocksToClear.includes(grid[r][c].element)) {
+                        blocksToClear.push(grid[r][c].element);
+                    }
+                }
+            });
+            
+            // Animate blocks
+            blocksToClear.forEach(block => {
+                block.classList.add('clearing');
+            });
+            
+            // Create particle effects
+            createParticles(rows.length + cols.length);
+        }
+        
+        function createParticles(count) {
+            const gridRect = document.querySelector('.game-board').getBoundingClientRect();
+            const centerX = gridRect.left + gridRect.width / 2;
+            const centerY = gridRect.top + gridRect.height / 2;
+            
+            for (let i = 0; i < count * 8; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = `${centerX}px`;
+                particle.style.top = `${centerY}px`;
+                
+                document.body.appendChild(particle);
+                
+                // Animate particle
+                const angle = (i / (count * 8)) * Math.PI * 2;
+                const distance = 50 + Math.random() * 100;
+                const duration = 0.5 + Math.random() * 0.5;
+                
+                particle.animate([
+                    { 
+                        transform: 'translate(0, 0) scale(1)',
+                        opacity: 1
+                    },
+                    { 
+                        transform: `translate(${Math.cos(angle) * distance}px, ${Math.sin(angle) * distance}px) scale(0)`,
+                        opacity: 0
+                    }
+                ], {
+                    duration: duration * 1000,
+                    easing: 'ease-out'
+                });
+                
+                // Remove particle after animation
+                setTimeout(() => {
+                    particle.remove();
+                }, duration * 1000);
+            }
+        }
+        
+        // ===== SCORE MANAGEMENT =====
+        function updateScore() {
+            scoreElement.textContent = score;
+        }
+        
+        function showScorePopup(points, y, x) {
+            const popup = document.createElement('div');
+            popup.className = 'score-popup';
+            popup.textContent = `+${points}`;
+            popup.style.left = `${x}px`;
+            popup.style.top = `${y}px`;
+            
+            document.body.appendChild(popup);
+            
+            // Remove after animation
+            setTimeout(() => {
+                popup.remove();
+            }, 1000);
+        }
+        
+        // ===== GAME OVER CHECK =====
+        function checkGameOver() {
+            for (let i = 0; i < 3; i++) {
+                const piece = pieces[i];
+                if (piece.used) continue;
+                
+                // Try all possible positions
+                for (let row = 0; row < GRID_SIZE; row++) {
+                    for (let col = 0; col < GRID_SIZE; col++) {
+                        if (canPlacePiece(row, col, piece.shape)) {
+                            return false; // Found a valid move
+                        }
+                    }
+                }
+            }
+            
+            return true; // No valid moves found
+        }
+        
+        // ===== GAME FLOW CONTROL =====
+        function startGame() {
+            startMenu.style.display = 'none';
+            gameContainer.style.display = 'block';
+            
+            // Reset game state
+            createGrid();
+            generatePieces();
+            score = 0;
+            updateScore();
+            gameActive = true;
+        }
+        
+        function endGame() {
+            gameActive = false;
+            finalScoreElement.textContent = score;
+            gameOverScreen.style.display = 'flex';
+        }
+        
+        function restartGame() {
+            gameOverScreen.style.display = 'none';
+            startGame();
+        }
+        
+        // ===== INITIALIZE GAME =====
+        window.addEventListener('DOMContentLoaded', init);
+        window.addEventListener('resize', () => {
+            // Recalculate cell size on resize
+            const boardRect = document.querySelector('.game-board').getBoundingClientRect();
+            CELL_SIZE = (boardRect.width - 20) / GRID_SIZE;
+        });
+    </script>
+</body>
+</html>
